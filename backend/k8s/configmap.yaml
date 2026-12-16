@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secure-notes-config
+  namespace: secure-notes
+data:
+  DB_NAME: secure_notes
+  DB_URL: jdbc:postgresql://postgres:5432/secure_notes
