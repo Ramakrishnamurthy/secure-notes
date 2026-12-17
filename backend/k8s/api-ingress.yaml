@@ -16,10 +16,17 @@ spec:
     - host: secure-notes.local
       http:
         paths:
-          - path: /
+          - path: /api
             pathType: Prefix
             backend:
               service:
                 name: secure-notes-api
                 port:
                   number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: secure-notes-frontend
+                port:
+                  number: 80

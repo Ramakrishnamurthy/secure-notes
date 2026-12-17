@@ -38,8 +38,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generate image tags
-        id: meta
+      - name: Generate API image tags
+        id: api-meta
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/ramakrishnamurthy/secure-notes-api
@@ -47,12 +47,31 @@ jobs:
             type=raw,value=latest
             type=sha
 
-      - name: Build and publish
+      - name: Build and publish API
         uses: docker/build-push-action@v6
         with:
           context: ./backend
           file: ./backend/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.api-meta.outputs.tags }}
+          labels: ${{ steps.api-meta.outputs.labels }}
+
+      - name: Generate frontend image tags
+        id: frontend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/ramakrishnamurthy/secure-notes-frontend
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build and publish frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.frontend-meta.outputs.tags }}
+          labels: ${{ steps.frontend-meta.outputs.labels }}

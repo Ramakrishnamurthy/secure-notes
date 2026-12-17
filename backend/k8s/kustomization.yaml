@@ -11,3 +11,5 @@ resources:
   - api-service.yaml
   - https-redirect.yaml
   - api-ingress.yaml
+  - frontend-deployment.yaml
+  - frontend-service.yaml

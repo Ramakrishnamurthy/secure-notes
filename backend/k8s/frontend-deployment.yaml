@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-notes-frontend
+  namespace: secure-notes
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: secure-notes-frontend
+  template:
+    metadata:
+      labels:
+        app: secure-notes-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/ramakrishnamurthy/secure-notes-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi

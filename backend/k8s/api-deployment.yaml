@@ -15,8 +15,8 @@ spec:
     spec:
       containers:
         - name: api
-          image: secure-notes-api:1.0
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/ramakrishnamurthy/secure-notes-api:sha-7a809ce
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080

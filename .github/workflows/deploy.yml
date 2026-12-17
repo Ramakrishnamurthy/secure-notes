@@ -30,7 +30,7 @@ jobs:
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: echo "tag=sha-${SOURCE_SHA:0:7}" >> "$GITHUB_OUTPUT"
 
-      - name: Update Kubernetes manifests
+      - name: Update Kubernetes image tags
         env:
           IMAGE_TAG: ${{ steps.image.outputs.tag }}
         run: |
@@ -38,9 +38,18 @@ jobs:
             "s|image: ghcr.io/ramakrishnamurthy/secure-notes-api:.*|image: ghcr.io/ramakrishnamurthy/secure-notes-api:${IMAGE_TAG}|" \
             backend/k8s/api-deployment.yaml
 
+          sed -i '' \
+            "s|image: ghcr.io/ramakrishnamurthy/secure-notes-frontend:.*|image: ghcr.io/ramakrishnamurthy/secure-notes-frontend:${IMAGE_TAG}|" \
+            backend/k8s/frontend-deployment.yaml
+
       - name: Deploy to Rancher Desktop K3s
         run: |
           kubectl apply -k backend/k8s
+
           kubectl rollout status deployment/secure-notes-api \
             -n secure-notes --timeout=180s
+
+          kubectl rollout status deployment/secure-notes-frontend \
+            -n secure-notes --timeout=180s
+
           kubectl get pods -n secure-notes
