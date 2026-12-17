@@ -1,0 +1,46 @@
+name: Deploy Secure Notes to Local Kubernetes
+
+on:
+  workflow_run:
+    workflows: ["Publish Secure Notes Docker Image"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
+    runs-on: [self-hosted, macOS, ARM64]
+
+    steps:
+      - name: Checkout successfully tested source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Prepare image tag
+        id: image
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: echo "tag=sha-${SOURCE_SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Update Kubernetes manifests
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          sed -i '' \
+            "s|image: ghcr.io/ramakrishnamurthy/secure-notes-api:.*|image: ghcr.io/ramakrishnamurthy/secure-notes-api:${IMAGE_TAG}|" \
+            backend/k8s/api-deployment.yaml
+
+      - name: Deploy to Rancher Desktop K3s
+        run: |
+          kubectl apply -k backend/k8s
+          kubectl rollout status deployment/secure-notes-api \
+            -n secure-notes --timeout=180s
+          kubectl get pods -n secure-notes
