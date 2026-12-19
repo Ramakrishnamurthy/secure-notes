@@ -1,4 +1,11 @@
+
 package com.securenotes;
+
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import java.time.Instant;
+import java.util.Date;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -41,6 +48,28 @@ class AuthApiTest extends AbstractIntegrationTest {
         return client.send(builder.build(),
             HttpResponse.BodyHandlers.ofString());
     }
+
+
+@Test
+void shouldRejectJwtWithTamperedSignature() throws Exception {
+    String secret = "VGhpc0lzQVNlY3VyZVRlc3RTZWNyZXRLZXlGb3JTZWN1cmVOb3Rlcw==";
+
+    var key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+
+    String validToken = Jwts.builder()
+        .subject("test-user")
+        .signWith(key)
+        .compact();
+
+    String[] parts = validToken.split("\\.");
+    String tamperedToken = parts[0] + "." + parts[1] + "." +
+        (parts[2].charAt(0) == 'a' ? "b" : "a") + parts[2].substring(1);
+
+    var response = request("GET", "/api/notes", tamperedToken, null);
+
+    assertEquals(401, response.statusCode());
+    assertTrue(response.body().contains("Invalid or expired JWT"));
+}
 
     @Test
     void shouldCompleteNotesCrudWorkflow() throws Exception {
@@ -420,6 +449,81 @@ class AuthApiTest extends AbstractIntegrationTest {
         assertTrue(response.body().contains("\"bearerAuth\""));
         assertTrue(response.body().contains("\"bearer\""));
         assertTrue(response.body().contains("\"JWT\""));
+    }
+
+
+    @Test
+    void shouldRejectJwtSignedWithDifferentSecret() throws Exception {
+        String differentSecret =
+            "VGhpc0lzQVNvdGhlclNlY3JldEtleUZvclNlY3VyZU5vdGVz";
+
+        var key = Keys.hmacShaKeyFor(
+            Decoders.BASE64.decode(differentSecret)
+        );
+
+        String token = Jwts.builder()
+            .subject("test-user")
+            .signWith(key)
+            .compact();
+
+        var response = request("GET", "/api/notes", token, null);
+
+        assertEquals(401, response.statusCode());
+        assertTrue(response.body().contains("Invalid or expired JWT"));
+    }
+
+
+    @Test
+    void shouldRejectMalformedAuthorizationHeader() throws Exception {
+        var response = client.send(
+            HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl() + "/api/notes"))
+                .header("Authorization", "Basic invalid-token")
+                .GET()
+                .build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+
+        assertEquals(401, response.statusCode());
+    }
+
+
+    @Test
+    void shouldRejectJwtWithWrongIssuer() throws Exception {
+        String secret = "VGhpc0lzQVNlY3VyZVRlc3RTZWNyZXRLZXlGb3JTZWN1cmVOb3Rlcw==";
+        var key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        Instant now = Instant.now();
+
+        String token = Jwts.builder()
+            .issuer("untrusted-issuer")
+            .audience().add("secure-notes-client").and()
+            .subject("test-user")
+            .issuedAt(Date.from(now))
+            .expiration(Date.from(now.plusSeconds(300)))
+            .signWith(key)
+            .compact();
+
+        var response = request("GET", "/api/notes", token, null);
+        assertEquals(401, response.statusCode());
+    }
+
+    @Test
+    void shouldRejectJwtWithWrongAudience() throws Exception {
+        String secret = "VGhpc0lzQVNlY3VyZVRlc3RTZWNyZXRLZXlGb3JTZWN1cmVOb3Rlcw==";
+        var key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        Instant now = Instant.now();
+
+        String token = Jwts.builder()
+            .issuer("secure-notes-api")
+            .audience().add("another-application").and()
+            .subject("test-user")
+            .issuedAt(Date.from(now))
+            .expiration(Date.from(now.plusSeconds(300)))
+            .signWith(key)
+            .compact();
+
+        var response = request("GET", "/api/notes", token, null);
+        assertEquals(401, response.statusCode());
     }
 
 }

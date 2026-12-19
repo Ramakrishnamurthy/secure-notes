@@ -13,10 +13,25 @@ spec:
       labels:
         app: secure-notes-api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: api
           image: ghcr.io/ramakrishnamurthy/secure-notes-api:sha-7a809ce
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           ports:
             - name: http
               containerPort: 8080
@@ -50,3 +65,6 @@ spec:
             limits:
               cpu: 750m
               memory: 768Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}

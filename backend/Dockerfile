@@ -14,12 +14,12 @@ RUN ./mvnw clean package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-RUN groupadd --system spring && \
-    useradd --system --gid spring spring
+RUN groupadd --gid 10001 spring && \
+    useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin spring
 
 COPY --from=build /app/target/*.jar app.jar
 
-USER spring:spring
+USER 10001:10001
 
 EXPOSE 8080
 

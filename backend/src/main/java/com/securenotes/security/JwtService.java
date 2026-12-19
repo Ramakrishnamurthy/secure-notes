@@ -13,6 +13,9 @@ import java.util.Date;
 @Service
 public class JwtService {
 
+    private static final String ISSUER = "secure-notes-api";
+    private static final String AUDIENCE = "secure-notes-client";
+
     private final SecretKey secretKey;
     private final long expirationMs;
 
@@ -23,7 +26,6 @@ public class JwtService {
         this.secretKey = Keys.hmacShaKeyFor(
             Decoders.BASE64.decode(secret)
         );
-
         this.expirationMs = expirationMs;
     }
 
@@ -31,6 +33,8 @@ public class JwtService {
         Instant now = Instant.now();
 
         return Jwts.builder()
+            .issuer(ISSUER)
+            .audience().add(AUDIENCE).and()
             .subject(subject)
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plusMillis(expirationMs)))
@@ -41,6 +45,8 @@ public class JwtService {
     public String extractSubject(String token) {
         return Jwts.parser()
             .verifyWith(secretKey)
+            .requireIssuer(ISSUER)
+            .requireAudience(AUDIENCE)
             .build()
             .parseSignedClaims(token)
             .getPayload()
