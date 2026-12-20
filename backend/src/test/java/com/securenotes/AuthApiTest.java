@@ -72,6 +72,36 @@ void shouldRejectJwtWithTamperedSignature() throws Exception {
 }
 
     @Test
+    void shouldPreserveHtmlLikeNoteContentAsPlainText() throws Exception {
+        String email = "xss-" + System.nanoTime() + "@example.com";
+        String password = "SecurePass123";
+
+        var register = request("POST", "/api/auth/register", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email, password));
+        assertEquals(201, register.statusCode());
+
+        var login = request("POST", "/api/auth/login", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email, password));
+        assertEquals(200, login.statusCode());
+
+        String token = login.body().split("\"accessToken\":\"")[1].split("\"")[0];
+
+        String payload = "<img src=x onerror=alert(1)>";
+
+        var create = request("POST", "/api/notes", token,
+            """
+            {"key":"XSS test","value":"%s"}
+            """.formatted(payload));
+
+        assertEquals(201, create.statusCode());
+        assertTrue(create.body().contains(payload));
+    }
+
+    @Test
     void shouldCompleteNotesCrudWorkflow() throws Exception {
 
         String email = "test-" + System.nanoTime() + "@example.com";
