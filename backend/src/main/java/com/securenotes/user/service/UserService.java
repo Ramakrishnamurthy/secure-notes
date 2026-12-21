@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import java.util.Locale;
 
 @Service
 public class UserService {
@@ -25,8 +26,14 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
     @Transactional
     public UserEntity register(String email, String password) {
+        email = normalizeEmail(email);
+
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyExistsException("Email already registered");
         }
@@ -42,6 +49,8 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserEntity authenticate(String email, String password) {
+        email = normalizeEmail(email);
+
         UserEntity user = userRepository.findByEmail(email)
             .orElseThrow(() ->
                 new BadCredentialsException("Invalid email or password"));

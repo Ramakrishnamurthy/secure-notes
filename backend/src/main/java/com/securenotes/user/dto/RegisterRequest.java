@@ -1,6 +1,7 @@
 package com.securenotes.user.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.Locale;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -22,6 +23,11 @@ public record RegisterRequest(
     String password
 
 ) {
+    public RegisterRequest {
+        email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+
     @AssertTrue(message = "Password must not exceed 72 UTF-8 bytes")
     public boolean isPasswordWithinBcryptLimit() {
         return password == null

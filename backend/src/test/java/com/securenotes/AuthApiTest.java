@@ -204,6 +204,66 @@ void shouldRejectJwtWithTamperedSignature() throws Exception {
 
 
     @Test
+    void shouldNormalizeEmailCaseDuringRegistrationAndLogin() throws Exception {
+        String email = "MixedCase-" + System.nanoTime() + "@example.com";
+        String password = "SecurePass123";
+
+        var register = request("POST", "/api/auth/register", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email, password));
+
+        assertEquals(201, register.statusCode());
+
+        var login = request("POST", "/api/auth/login", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email.toLowerCase(java.util.Locale.ROOT), password));
+
+        assertEquals(200, login.statusCode());
+    }
+
+    @Test
+    void shouldRejectDuplicateEmailWithDifferentCase() throws Exception {
+        String email = "DuplicateCase-" + System.nanoTime() + "@example.com";
+        String password = "SecurePass123";
+
+        var first = request("POST", "/api/auth/register", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email, password));
+
+        assertEquals(201, first.statusCode());
+
+        var duplicate = request("POST", "/api/auth/register", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email.toLowerCase(java.util.Locale.ROOT), password));
+
+        assertEquals(409, duplicate.statusCode());
+    }
+
+    @Test
+    void shouldNormalizeEmailWhitespaceDuringRegistrationAndLogin() throws Exception {
+        String email = " whitespace-" + System.nanoTime() + "@example.com ";
+        String password = "SecurePass123";
+
+        var register = request("POST", "/api/auth/register", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email, password));
+
+        assertEquals(201, register.statusCode());
+
+        var login = request("POST", "/api/auth/login", null,
+            """
+            {"email":"%s","password":"%s"}
+            """.formatted(email, password));
+
+        assertEquals(200, login.statusCode());
+    }
+
+    @Test
     void shouldReturnConflictWhenEmailAlreadyExists() throws Exception {
         String email = "duplicate-" + System.nanoTime() + "@example.com";
         String body = """
